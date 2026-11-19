@@ -12,3 +12,6 @@ review/
 .DS_Store
 Thumbs.db
 *.log
+
+# Exported videos (large, kept locally)
+marketing/

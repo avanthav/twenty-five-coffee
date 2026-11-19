@@ -298,7 +298,7 @@ const dialNum = $(".shot__num");
 if (REDUCED) dial.style.setProperty("--dial", 1);
 else {
   ScrollTrigger.create({
-    trigger: dial, start: "top 80%", end: "center 45%", scrub: 0.6,
+    trigger: dial, start: "top 85%", end: "center 62%", scrub: 0.6,
     onUpdate: (st) => {
       dial.style.setProperty("--dial", st.progress.toFixed(4));
       dialNum.textContent = String(Math.round(st.progress * 25)).padStart(2, "0");
