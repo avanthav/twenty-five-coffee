@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twenty Five, a slow espresso bar</title>
+  <meta name="description" content="Twenty Five is a small coffee bar. Beans roasted in house, ground the second you order, and every espresso pulled for twenty five seconds. Come in and stay a while." />
+  <meta name="theme-color" content="#130d0a" />
+  <meta property="og:title" content="Twenty Five, a slow espresso bar" />
+  <meta property="og:description" content="Twenty five seconds. That's all a perfect shot takes." />
+  <meta property="og:image" content="./img/og.jpg" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23130d0a'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23e0a764' stroke-width='3'/%3E%3Cpath d='M32 4v7' stroke='%23e0a764' stroke-width='3'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial Narrow,Arial' font-weight='700' font-size='24' fill='%23f2e7d8'%3E25%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" as="image" href="./img/hero.jpg" fetchpriority="high" />
+</head>
+<body>
+  <!-- Fixed film layers -->
+  <img class="stage-poster" src="./img/hero.jpg" alt="" aria-hidden="true" fetchpriority="high" />
+  <div class="stills" aria-hidden="true">
+    <img src="./img/beat1.jpg" alt="" data-still="0" class="is-on" />
+    <img src="./img/beat2.jpg" alt="" data-still="1" loading="lazy" />
+    <img src="./img/beat3.jpg" alt="" data-still="2" loading="lazy" />
+    <img src="./img/beat4.jpg" alt="" data-still="3" loading="lazy" />
+    <img src="./img/beat5.jpg" alt="" data-still="4" loading="lazy" />
+  </div>
+  <video id="bgv" class="bg-video" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  <div class="film-grade" aria-hidden="true"></div>
+  <canvas id="atmos" aria-hidden="true"></canvas>
+  <div class="stage-dim" aria-hidden="true"></div>
+  <div class="stage-load" aria-hidden="true"></div>
+
+  <!-- Navigation -->
+  <header class="nav" id="nav">
+    <a class="brand" href="#top" aria-label="Twenty Five, back to the top">
+      <svg class="brand__mark" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" />
+        <path d="M24 0v6" />
+        <text x="24" y="31" text-anchor="middle">25</text>
+      </svg>
+      <span class="brand__word">Twenty Five</span>
+    </a>
+    <nav class="nav__links" aria-label="Sections">
+      <a href="#beans">Beans</a>
+      <a href="#menu">Menu</a>
+      <a href="#cafe">The cafe</a>
+      <a href="#visit">Visit</a>
+    </nav>
+    <a class="btn btn--small" href="#visit">Plan your visit</a>
+  </header>
+
+  <!-- Shot timer: the signature element -->
+  <div class="timer" id="timer" aria-hidden="true">
+    <svg viewBox="0 0 120 120">
+      <circle class="timer__track" cx="60" cy="60" r="52" />
+      <circle class="timer__ring" cx="60" cy="60" r="52" />
+      <path class="timer__tick" d="M60 2v10" />
+    </svg>
+    <div class="timer__read">
+      <span class="timer__num" id="timerNum">00</span>
+      <span class="timer__unit">sec</span>
+    </div>
+    <span class="timer__label" id="timerLabel">Grind</span>
+  </div>
+
+  <main id="page">
+    <span id="top"></span>
+
+    <!-- The story: five beats over the film -->
+    <section id="story" aria-label="How your coffee is made">
+      <div class="beat beat--right" data-fx="fall" style="--h:220">
+        <div class="beat__inner">
+          <div class="beat__copy">
+            <p class="beat__kicker">A slow espresso bar</p>
+            <h1 class="beat__title" data-split>Twenty five seconds. That's all a perfect shot takes.</h1>
+            <p class="beat__hint"><span class="scroll-cue" aria-hidden="true"></span>Scroll to pull the shot</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="beat beat--right" data-fx="grind" style="--h:200">
+        <div class="beat__inner">
+          <div class="beat__copy">
+            <h2 class="beat__title" data-split>Ground the second you order.</h2>
+            <p class="beat__body">Never a minute before. Coffee starts losing its smell the moment it is ground, so ours waits as whole beans until you ask.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="beat beat--left" data-fx="pour" style="--h:200">
+        <div class="beat__inner">
+          <div class="beat__copy">
+            <h2 class="beat__title" data-split>Then we wait. Twenty five seconds of patience.</h2>
+            <p class="beat__body">Long enough for the sweetness to come through. Short enough that nothing turns bitter.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="beat beat--left" data-fx="bloom" style="--h:200">
+        <div class="beat__inner">
+          <div class="beat__copy">
+            <h2 class="beat__title" data-split>Steamed milk. A steady hand. Your cup.</h2>
+            <p class="beat__body">Silky milk, a rosetta on top, served in a teal cup on a real saucer.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="beat beat--left beat--last" data-fx="settle" style="--h:180">
+        <div class="beat__inner">
+          <div class="beat__copy">
+            <h2 class="beat__title beat__title--big" data-split>Your 25 seconds start here.</h2>
+            <div class="beat__actions">
+              <a class="btn" href="#visit">Plan your visit</a>
+              <a class="btn btn--ghost" href="#menu">See the menu</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- After the film -->
+    <div id="after">
+
+      <section class="shot" id="shot" aria-labelledby="shot-title">
+        <div class="shot__dial" aria-hidden="true">
+          <svg viewBox="0 0 400 400">
+            <circle class="shot__track" cx="200" cy="200" r="180" />
+            <circle class="shot__ring" cx="200" cy="200" r="180" />
+            <g class="shot__ticks"></g>
+          </svg>
+          <span class="shot__num" data-count="25">25</span>
+        </div>
+        <div class="shot__copy">
+          <h2 id="shot-title" class="h2" data-reveal>A good espresso takes about twenty five seconds. We never rush it.</h2>
+          <p class="lead" data-reveal>We grind the beans when you order, tamp by hand, and pull the shot until the crema turns the color of dark honey. Then we taste it. If it isn't right, we pour it out and start again.</p>
+          <dl class="facts" data-reveal>
+            <div class="fact"><dt>7 days</dt><dd>The oldest our beans ever get.</dd></div>
+            <div class="fact fact--wide"><dt>0 minutes</dt><dd>Between grinding and brewing.</dd></div>
+            <div class="fact"><dt>32 seats</dt><dd>Power at most of them.</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="beans" id="beans" aria-labelledby="beans-title">
+        <div class="beans__media">
+          <figure class="beans__farm" data-parallax="-8">
+            <img src="./img/farm.jpg" alt="Ripe red coffee cherries on a branch on a misty hillside farm at sunrise" loading="lazy" />
+          </figure>
+          <figure class="beans__roast" data-parallax="10">
+            <img src="./img/roast.jpg" alt="Coffee beans tumbling inside a glowing roaster drum" loading="lazy" />
+          </figure>
+        </div>
+        <div class="beans__copy">
+          <h2 id="beans-title" class="h2" data-reveal>From one hillside to your cup.</h2>
+          <p class="lead" data-reveal>We buy from small farms we know by name, mostly high-altitude coffee picked by hand when the cherries turn deep red.</p>
+          <p data-reveal>Every Tuesday we roast a small batch in the back room, just enough for the week. Ask at the bar and we'll tell you whose farm your cup came from. Bags of this week's roast sit on the shelf by the door.</p>
+          <div class="path" aria-label="Picked ripe, roasted on Tuesday, ground for you">
+            <svg class="path__line" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M10 90 C 120 10, 200 10, 300 60 S 480 110, 590 30" />
+            </svg>
+            <ol class="path__steps">
+              <li><span class="path__dot"></span>Picked ripe</li>
+              <li><span class="path__dot"></span>Roasted Tuesday</li>
+              <li><span class="path__dot"></span>Ground for you</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="menu" id="menu" aria-labelledby="menu-title">
+        <div class="menu__head">
+          <h2 id="menu-title" class="h2" data-reveal>The menu is short on purpose.</h2>
+          <p class="lead" data-reveal>Four drinks we make really well. Oat, almond or whole milk at no extra cost, and pastries from the bakery next door every morning.</p>
+        </div>
+        <ul class="menu__grid">
+          <li class="drink drink--a" data-tilt>
+            <div class="drink__img"><img src="./img/flatwhite.jpg" alt="Flat white with a leaf pattern in a teal cup, seen from above" loading="lazy" /></div>
+            <div class="drink__text">
+              <h3>Flat White <span class="price">$4.40</span></h3>
+              <p>A double shot under thin, glossy milk. Our most ordered cup.</p>
+            </div>
+          </li>
+          <li class="drink drink--b" data-tilt>
+            <div class="drink__img"><img src="./img/cappuccino.jpg" alt="Cappuccino with cocoa dust in a teal cup on a saucer" loading="lazy" /></div>
+            <div class="drink__text">
+              <h3>Cappuccino <span class="price">$4.20</span></h3>
+              <p>Espresso, steamed milk and a deep layer of foam, with a dusting of cocoa.</p>
+            </div>
+          </li>
+          <li class="drink drink--c" data-tilt>
+            <div class="drink__img"><img src="./img/coldbrew.jpg" alt="Tall glass of cold brew coffee with ice" loading="lazy" /></div>
+            <div class="drink__text">
+              <h3>Cold Brew <span class="price">$4.80</span></h3>
+              <p>Steeped for 18 hours and poured over big ice. Smooth, never harsh.</p>
+            </div>
+          </li>
+          <li class="drink drink--d" data-tilt>
+            <div class="drink__img"><img src="./img/pourover.jpg" alt="Glass pour-over dripper on a carafe with a small teal cup beside it" loading="lazy" /></div>
+            <div class="drink__text">
+              <h3>Pour-over <span class="price">$5.20</span></h3>
+              <p>This week's single origin, brewed by hand. Ask what's on.</p>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="cafe" id="cafe" aria-labelledby="cafe-title">
+        <div class="cafe__img" aria-hidden="true">
+          <img src="./img/interior.jpg" alt="" loading="lazy" data-parallax-bg />
+        </div>
+        <div class="cafe__copy">
+          <h2 id="cafe-title" class="h2" data-reveal>Stay as long as you like.</h2>
+          <p class="lead" data-reveal>Thirty two seats, warm lamps and power at most tables. Music low enough to think, and nobody hurrying you out.</p>
+          <ul class="cafe__list" data-reveal>
+            <li>Free wifi</li>
+            <li>Quiet hours before 10</li>
+            <li>Real cups, never paper</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="visit" id="visit" aria-labelledby="visit-title">
+        <div class="visit__copy">
+          <h2 id="visit-title" class="h2 h2--big" data-reveal>Come in for your twenty five seconds.</h2>
+          <p class="visit__status" id="openStatus" data-reveal><span class="status-dot"></span><span class="status-text">Checking our hours</span></p>
+          <div class="visit__grid" data-reveal>
+            <div>
+              <h3 class="h3">Find us</h3>
+              <address>25 Roast Lane<br />Old Town</address>
+              <p class="muted">Two minutes from the square, the corner with the warm windows.</p>
+            </div>
+            <div>
+              <h3 class="h3">Hours</h3>
+              <table class="hours">
+                <tbody>
+                  <tr data-days="1,2,3,4,5"><th scope="row">Mon to Fri</th><td>7:00 to 19:00</td></tr>
+                  <tr data-days="6"><th scope="row">Saturday</th><td>8:00 to 18:00</td></tr>
+                  <tr data-days="0"><th scope="row">Sunday</th><td>9:00 to 16:00</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="visit__actions" data-reveal>
+            <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=25%20Roast%20Lane" target="_blank" rel="noopener">Get directions</a>
+            <a class="btn btn--ghost" href="tel:+15550120025">Call the bar</a>
+          </div>
+        </div>
+        <div class="visit__media">
+          <figure class="visit__photo">
+            <img src="./img/storefront.jpg" alt="The Twenty Five cafe corner at dusk with warm glowing windows" loading="lazy" />
+          </figure>
+          <div class="map" aria-hidden="true">
+            <svg viewBox="0 0 400 260">
+              <g class="map__blocks">
+                <rect x="18" y="16" width="120" height="70" rx="4" />
+                <rect x="160" y="16" width="90" height="70" rx="4" />
+                <rect x="272" y="16" width="110" height="110" rx="4" />
+                <rect x="18" y="108" width="80" height="136" rx="4" />
+                <rect x="120" y="108" width="130" height="58" rx="4" />
+                <rect x="120" y="188" width="130" height="56" rx="4" />
+                <rect x="272" y="148" width="110" height="96" rx="4" />
+              </g>
+              <path class="map__route" d="M30 97 H 260 V 177 H 210" />
+              <circle class="map__you" cx="30" cy="97" r="5" />
+              <g class="map__pin" transform="translate(210 177)">
+                <circle class="map__pulse" r="10" />
+                <circle class="map__dot" r="6" />
+              </g>
+            </svg>
+            <span class="map__label">Twenty Five</span>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer stage-cover" id="footer">
+        <div class="footer__big" aria-hidden="true">Twenty Five</div>
+        <div class="footer__cols">
+          <div>
+            <h3 class="h3">Visit</h3>
+            <p>25 Roast Lane, Old Town</p>
+            <p>Mon to Fri 7 to 19, Sat 8 to 18, Sun 9 to 16</p>
+          </div>
+          <div>
+            <h3 class="h3">Say hello</h3>
+            <p><a href="mailto:hello@twentyfive.coffee">hello@twentyfive.coffee</a></p>
+            <p><a href="tel:+15550120025">+1 (555) 012-0025</a></p>
+          </div>
+          <div>
+            <h3 class="h3">Follow</h3>
+            <p><a href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram @twentyfive.coffee</a></p>
+          </div>
+        </div>
+        <p class="footer__note">Twenty Five is a fictional cafe made for a design project. The address and contact details are placeholders, and all imagery and film on this site is AI generated.</p>
+      </footer>
+    </div>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

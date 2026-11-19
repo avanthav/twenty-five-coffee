@@ -1,0 +1,14 @@
+# Dependencies (reinstall with npm install)
+node_modules/
+tools/node_modules/
+
+# Build output (rebuild with npm run build)
+website/dist/
+
+# Review frames used only for checking clips
+review/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
