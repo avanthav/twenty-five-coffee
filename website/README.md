@@ -4,7 +4,8 @@ A cinematic scroll site for Twenty Five, a fictional slow espresso bar.
 
 - Run it: `npm run dev`, then open http://localhost:5173 in Chrome or Edge.
 - Build it: `npm run build -- --base=./` (output in `dist/`, ready for any static host).
-- The film (`public/film.mp4`) scrubs with the scroll on laptops and desktops.
+- The film scrubs with the scroll: `public/film.mp4` (wide) on laptops and desktops,
+  `public/film-mobile.mp4` (portrait 9:16) on phones and touch tablets.
   Phones and reduced-motion visitors get still frames for each chapter instead,
   and never download the film.
 - There is no form. The main action is "Get directions", which opens Google Maps

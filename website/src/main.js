@@ -6,23 +6,27 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 gsap.registerPlugin(ScrollTrigger);
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-// The CSS media query in style.css must match this string exactly.
-const STATIC_Q = "(max-width: 768px), (hover: none), (prefers-reduced-motion: reduce)";
-const STATIC_MQ = matchMedia(STATIC_Q);
-let STATIC = STATIC_MQ.matches;
+// Phones and touch tablets get the portrait film; desktops get the wide one.
+// Only reduced motion (or a data saver) gets the still images instead of a film.
+const MOBILE_MQ = matchMedia("(max-width: 768px), (hover: none)");
+let MOBILE = MOBILE_MQ.matches;
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SAVE_DATA = Boolean(navigator.connection && navigator.connection.saveData);
+const STATIC = REDUCED || SAVE_DATA;
 const body = document.body;
 body.classList.toggle("static-hero", STATIC);
-// Switching between phone and desktop sizes (a rotated tablet, a resized window,
-// Chrome's device toolbar) changes mode live, no reload needed.
-STATIC_MQ.addEventListener("change", (e) => {
-  STATIC = e.matches;
-  body.classList.toggle("static-hero", STATIC);
+body.classList.toggle("is-mobile", MOBILE);
+// Switching sizes (a rotated tablet, a resized window, Chrome's device toolbar)
+// swaps to the right film live, no reload needed.
+MOBILE_MQ.addEventListener("change", (e) => {
+  MOBILE = e.matches;
+  body.classList.toggle("is-mobile", MOBILE);
   last.still = -1;
-  if (!STATIC) loadFilm();
+  loadFilm();
   measure(); update(); ScrollTrigger.refresh();
 });
 
+let videoOn = false;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -136,7 +140,7 @@ function update() {
   body.classList.toggle("shot-done", p >= 0.985);
 
   // Phone stills crossfade by chapter
-  if (STATIC) {
+  if (STATIC || (MOBILE && !videoOn)) {
     const idx = p >= 0.93 ? 4 : Math.min(3, Math.floor(p * 4));
     if (idx !== last.still) { stills.forEach((im, j) => im.classList.toggle("is-on", j === idx)); last.still = idx; }
   }
@@ -175,10 +179,13 @@ addEventListener("load", () => {
   measure(); update(); ScrollTrigger.refresh();
 });
 
-// ---------- The scrubbed film (desktop only) ----------
+// ---------- The scrubbed film (wide on desktop, portrait on phones) ----------
 const bgv = $("#bgv");
-const FILM_BYTES = 10097526;
-let seekBusy = false, pendingT = null, shownT = -1, smoothT = 0, videoOn = false;
+const FILMS = {
+  wide: { url: "./film.mp4", bytes: 10097526 },
+  tall: { url: "./film-mobile.mp4", bytes: 7197190 },
+};
+let seekBusy = false, pendingT = null, shownT = -1, smoothT = 0;
 function requestSeek(t) {
   if (!bgv.duration) return;
   if (Math.abs(t - shownT) < 0.012) return;
@@ -199,15 +206,22 @@ function driveFilm() {
   requestSeek(smoothT);
 }
 
-let filmRequested = false;
+let filmKind = null, filmUrl = null, ticking = false;
 async function loadFilm() {
-  if (STATIC || filmRequested) return;
-  filmRequested = true;
+  if (STATIC) return;
+  const kind = MOBILE ? "tall" : "wide";
+  if (kind === filmKind) return;
+  filmKind = kind;
+  const { url, bytes } = FILMS[kind];
   const bar = $(".stage-load");
+  // Swapping films: keep showing the old frame state until the new one is ready.
+  videoOn = false;
+  body.classList.remove("video-ready", "video-failed");
+  bar.style.setProperty("--load", 0);
   try {
-    const res = await fetch("./film.mp4");
+    const res = await fetch(url);
     if (!res.ok || !res.body) throw new Error("film");
-    const total = Number(res.headers.get("Content-Length")) || FILM_BYTES;
+    const total = Number(res.headers.get("Content-Length")) || bytes;
     const reader = res.body.getReader();
     const chunks = [];
     let got = 0;
@@ -218,17 +232,23 @@ async function loadFilm() {
       got += value.length;
       bar.style.setProperty("--load", Math.min(1, got / total).toFixed(3));
     }
-    bgv.src = URL.createObjectURL(new Blob(chunks, { type: "video/mp4" }));
+    if (kind !== filmKind) return; // the screen changed size while this downloaded
+    if (filmUrl) URL.revokeObjectURL(filmUrl);
+    filmUrl = URL.createObjectURL(new Blob(chunks, { type: "video/mp4" }));
+    seekBusy = false; pendingT = null; shownT = -1;
+    bgv.src = filmUrl;
     bgv.load();
-    bgv.addEventListener("loadeddata", () => {
+    bgv.addEventListener("loadeddata", async () => {
+      // iOS Safari only paints seeks after the video has played once.
+      try { await bgv.play(); bgv.pause(); } catch {}
       smoothT = storyP * (bgv.duration - 0.06);
       videoOn = true;
       requestSeek(smoothT);
       bgv.addEventListener("seeked", () => body.classList.add("video-ready"), { once: true });
     }, { once: true });
-    gsap.ticker.add(driveFilm);
+    if (!ticking) { gsap.ticker.add(driveFilm); ticking = true; }
   } catch {
-    body.classList.add("video-failed");
+    if (kind === filmKind) body.classList.add("video-failed");
   }
 }
 loadFilm();
@@ -319,7 +339,7 @@ if (matchMedia("(hover: hover) and (pointer: fine)").matches && !REDUCED) {
       const r = card.getBoundingClientRect();
       const x = (e.clientX - r.left) / r.width - 0.5;
       const yy = (e.clientY - r.top) / r.height - 0.5;
-      card.style.transform = `rotateY(${(x * 10).toFixed(2)}deg) rotateX(${(-yy * 10).toFixed(2)}deg)`;
+      card.style.transform = `rotateY(${(x * 7).toFixed(2)}deg) rotateX(${(-yy * 7).toFixed(2)}deg)`;
     });
     card.addEventListener("pointerleave", () => { card.style.transform = ""; });
   });
