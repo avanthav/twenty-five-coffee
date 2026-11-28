@@ -139,8 +139,8 @@ function update() {
   body.classList.toggle("in-story", y < storyEnd + vh * 0.25);
   body.classList.toggle("shot-done", p >= 0.985);
 
-  // Phone stills crossfade by chapter
-  if (STATIC || (MOBILE && !videoOn)) {
+  // Chapter stills crossfade with the scroll whenever the film isn't showing yet
+  if (STATIC || !videoOn) {
     const idx = p >= 0.93 ? 4 : Math.min(3, Math.floor(p * 4));
     if (idx !== last.still) { stills.forEach((im, j) => im.classList.toggle("is-on", j === idx)); last.still = idx; }
   }
@@ -206,50 +206,42 @@ function driveFilm() {
   requestSeek(smoothT);
 }
 
-let filmKind = null, filmUrl = null, ticking = false;
-async function loadFilm() {
+// The film streams: it starts scrubbing as soon as its first part arrives, and the
+// browser fetches the rest in the background (Vercel serves byte ranges). Until the
+// first frame is ready, the chapter stills change with the scroll, so it never looks stuck.
+let filmKind = null, ticking = false;
+const bar = $(".stage-load");
+function showBuffered() {
+  if (!bgv.duration) return;
+  const b = bgv.buffered;
+  const end = b.length ? b.end(b.length - 1) : 0;
+  bar.style.setProperty("--load", Math.min(1, end / bgv.duration).toFixed(3));
+  if (end >= bgv.duration - 0.1) body.classList.add("film-buffered");
+}
+bgv.addEventListener("progress", showBuffered);
+function loadFilm() {
   if (STATIC) return;
   const kind = MOBILE ? "tall" : "wide";
   if (kind === filmKind) return;
   filmKind = kind;
-  const { url, bytes } = FILMS[kind];
-  const bar = $(".stage-load");
-  // Swapping films: keep showing the old frame state until the new one is ready.
   videoOn = false;
-  body.classList.remove("video-ready", "video-failed");
-  bar.style.setProperty("--load", 0);
-  try {
-    const res = await fetch(url);
-    if (!res.ok || !res.body) throw new Error("film");
-    const total = Number(res.headers.get("Content-Length")) || bytes;
-    const reader = res.body.getReader();
-    const chunks = [];
-    let got = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      got += value.length;
-      bar.style.setProperty("--load", Math.min(1, got / total).toFixed(3));
-    }
-    if (kind !== filmKind) return; // the screen changed size while this downloaded
-    if (filmUrl) URL.revokeObjectURL(filmUrl);
-    filmUrl = URL.createObjectURL(new Blob(chunks, { type: "video/mp4" }));
-    seekBusy = false; pendingT = null; shownT = -1;
-    bgv.src = filmUrl;
-    bgv.load();
-    bgv.addEventListener("loadeddata", async () => {
-      // iOS Safari only paints seeks after the video has played once.
-      try { await bgv.play(); bgv.pause(); } catch {}
-      smoothT = storyP * (bgv.duration - 0.06);
-      videoOn = true;
-      requestSeek(smoothT);
-      bgv.addEventListener("seeked", () => body.classList.add("video-ready"), { once: true });
-    }, { once: true });
-    if (!ticking) { gsap.ticker.add(driveFilm); ticking = true; }
-  } catch {
-    if (kind === filmKind) body.classList.add("video-failed");
-  }
+  body.classList.remove("video-ready", "video-failed", "film-buffered");
+  bar.style.setProperty("--load", 0.04);
+  seekBusy = false; pendingT = null; shownT = -1;
+  bgv.preload = "auto";
+  bgv.src = FILMS[kind].url;
+  bgv.load();
+  bgv.addEventListener("loadeddata", async () => {
+    if (kind !== filmKind) return; // the screen changed size meanwhile
+    // iOS Safari only paints seeks after the video has played once.
+    try { await bgv.play(); bgv.pause(); } catch {}
+    smoothT = storyP * (bgv.duration - 0.06);
+    videoOn = true;
+    showBuffered();
+    requestSeek(smoothT);
+    bgv.addEventListener("seeked", () => body.classList.add("video-ready"), { once: true });
+  }, { once: true });
+  if (!ticking) { gsap.ticker.add(driveFilm); ticking = true; }
 }
 loadFilm();
 
