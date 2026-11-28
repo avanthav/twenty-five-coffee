@@ -216,9 +216,20 @@ bgv.addEventListener("error", () => { seekBusy = false; pendingT = null; body.cl
 function driveFilm() {
   if (!videoOn) return;
   const target = storyP * (bgv.duration - 0.06);
-  smoothT += (target - smoothT) * 0.16;
-  if (Math.abs(target - smoothT) < 0.004) smoothT = target;
-  requestSeek(smoothT);
+  if (isBuffered(target)) {
+    // Normal case: glide smoothly toward the scroll position.
+    if (!isBuffered(smoothT)) smoothT = target;
+    smoothT += (target - smoothT) * 0.16;
+    if (Math.abs(target - smoothT) < 0.004) smoothT = target;
+    requestSeek(smoothT);
+  } else {
+    // That part hasn't downloaded: jump straight to it, so the browser fetches it
+    // next instead of crawling through everything in between. The still shows meanwhile.
+    smoothT = target;
+    if (!seekBusy || Math.abs(target - shownT) > 1.5) {
+      seekBusy = true; pendingT = null; shownT = target; bgv.currentTime = target;
+    }
+  }
 }
 
 // The film streams: it starts scrubbing as soon as its first part arrives, and the
