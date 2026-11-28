@@ -143,7 +143,7 @@ function update() {
   // chapter still instead of a frozen frame, and switch back the moment it arrives.
   let gap = false;
   if (!STATIC && videoOn) {
-    gap = !isBuffered(p * (bgv.duration - 0.06));
+    gap = !isBuffered(p * filmEnd());
   }
   if (gap !== last.gap) { body.classList.toggle("film-gap", gap); last.gap = gap; }
 
@@ -199,13 +199,19 @@ function isBuffered(t) {
   for (let i = 0; i < b.length; i++) if (t >= b.start(i) - 0.05 && t <= b.end(i) + 0.05) return true;
   return false;
 }
+let seekStart = 0;
+function doSeek(t) {
+  seekBusy = true; pendingT = null; shownT = t; seekStart = performance.now(); bgv.currentTime = t;
+}
 function requestSeek(t) {
   if (!bgv.duration) return;
   if (Math.abs(t - shownT) < 0.012) return;
+  // Chrome sometimes never finishes a seek. After 600 ms, give up on it and seek again.
+  if (seekBusy && performance.now() - seekStart > 600) seekBusy = false;
   // A seek waiting on data that hasn't arrived must not block a seek we can show now.
   const stalled = seekBusy && !isBuffered(shownT) && isBuffered(t);
   if (seekBusy && !stalled) { pendingT = t; return; }
-  seekBusy = true; pendingT = null; shownT = t; bgv.currentTime = t;
+  doSeek(t);
 }
 bgv.addEventListener("seeked", () => {
   seekBusy = false;
@@ -213,9 +219,13 @@ bgv.addEventListener("seeked", () => {
 });
 bgv.addEventListener("error", () => { seekBusy = false; pendingT = null; body.classList.add("video-failed"); });
 
+// Stay clear of the last few frames: Chrome can hang seeking right at the end.
+function filmEnd() { return Math.max(0, bgv.duration - 0.2); }
 function driveFilm() {
   if (!videoOn) return;
-  const target = storyP * (bgv.duration - 0.06);
+  const target = storyP * filmEnd();
+  // Re-issue a pending seek if the last one was abandoned by the watchdog.
+  if (pendingT !== null && seekBusy && performance.now() - seekStart > 600) { seekBusy = false; }
   if (isBuffered(target)) {
     // Normal case: glide smoothly toward the scroll position.
     if (!isBuffered(smoothT)) smoothT = target;
@@ -227,7 +237,7 @@ function driveFilm() {
     // next instead of crawling through everything in between. The still shows meanwhile.
     smoothT = target;
     if (!seekBusy || Math.abs(target - shownT) > 1.5) {
-      seekBusy = true; pendingT = null; shownT = target; bgv.currentTime = target;
+      doSeek(target);
     }
   }
 }
@@ -261,7 +271,7 @@ function loadFilm() {
     if (kind !== filmKind) return; // the screen changed size meanwhile
     // iOS Safari only paints seeks after the video has played once.
     try { await bgv.play(); bgv.pause(); } catch {}
-    smoothT = storyP * (bgv.duration - 0.06);
+    smoothT = storyP * filmEnd();
     videoOn = true;
     showBuffered();
     requestSeek(smoothT);
@@ -273,7 +283,11 @@ loadFilm();
 
 // ---------- Live dust over the film ----------
 if (!REDUCED) {
-  import("./atmosphere.js").then(({ initAtmosphere }) => initAtmosphere({ getVelocity: velocity }));
+  // Start the dust only when the browser is idle, so it never blocks the first scrolls.
+  const startDust = () => import("./atmosphere.js").then(({ initAtmosphere }) => initAtmosphere({ getVelocity: velocity }));
+  const whenIdle = (fn) => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 1500));
+  if (document.readyState === "complete") whenIdle(startDust);
+  else addEventListener("load", () => whenIdle(startDust), { once: true });
 }
 
 // ---------- Sections after the film ----------
