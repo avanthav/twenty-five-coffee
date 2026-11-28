@@ -195,11 +195,12 @@ const FILMS = {
 };
 let seekBusy = false, pendingT = null, shownT = -1, smoothT = 0;
 function isBuffered(t) {
+  if (filmInMemory) return true; // the whole film is downloaded: every frame is available
   const b = bgv.buffered;
   for (let i = 0; i < b.length; i++) if (t >= b.start(i) - 0.05 && t <= b.end(i) + 0.05) return true;
   return false;
 }
-let seekStart = 0;
+let seekStart = 0, filmInMemory = false;
 function doSeek(t) {
   seekBusy = true; pendingT = null; shownT = t; seekStart = performance.now(); bgv.currentTime = t;
 }
@@ -267,6 +268,7 @@ async function loadFilm() {
   filmAbort?.abort();
   filmAbort = new AbortController();
   videoOn = false;
+  filmInMemory = false;
   body.classList.remove("video-ready", "video-failed", "film-buffered");
   bar.style.setProperty("--load", 0.03);
   seekBusy = false; pendingT = null; shownT = -1;
@@ -294,6 +296,8 @@ async function loadFilm() {
   if (kind !== filmKind) return;
   if (filmUrl) URL.revokeObjectURL(filmUrl);
   filmUrl = URL.createObjectURL(blob);
+  filmInMemory = true;
+  bgv.preload = "auto";
   body.classList.add("film-buffered");
   bgv.src = filmUrl;
   bgv.load();
