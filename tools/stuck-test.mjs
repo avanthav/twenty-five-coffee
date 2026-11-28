@@ -20,6 +20,7 @@ for (let r = 1; r <= runs; r++) {
   const samples = [];
   let stuckFor = 0, worstStuck = 0, lastY = -1, scrollStuck = 0;
   // Scroll down in bursts, pause, scroll up a bit, continue: like a real visitor.
+  await page.waitForFunction(() => document.body.classList.contains("video-ready"), null, { timeout: 90000 });
   const plan = [...Array(40).fill(220), ...Array(6).fill(0), ...Array(12).fill(-200), ...Array(30).fill(260), ...Array(10).fill(0), ...Array(28).fill(-320), ...Array(10).fill(0)];
   for (const dy of plan) {
     if (dy) await page.mouse.wheel(0, dy);
