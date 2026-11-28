@@ -139,8 +139,16 @@ function update() {
   body.classList.toggle("in-story", y < storyEnd + vh * 0.25);
   body.classList.toggle("shot-done", p >= 0.985);
 
-  // Chapter stills crossfade with the scroll whenever the film isn't showing yet
-  if (STATIC || !videoOn) {
+  // If the part of the film this scroll needs hasn't downloaded yet, show the
+  // chapter still instead of a frozen frame, and switch back the moment it arrives.
+  let gap = false;
+  if (!STATIC && videoOn) {
+    gap = !isBuffered(p * (bgv.duration - 0.06));
+  }
+  if (gap !== last.gap) { body.classList.toggle("film-gap", gap); last.gap = gap; }
+
+  // Chapter stills crossfade with the scroll whenever the film isn't showing
+  if (STATIC || !videoOn || gap) {
     const idx = p >= 0.93 ? 4 : Math.min(3, Math.floor(p * 4));
     if (idx !== last.still) { stills.forEach((im, j) => im.classList.toggle("is-on", j === idx)); last.still = idx; }
   }
@@ -182,15 +190,22 @@ addEventListener("load", () => {
 // ---------- The scrubbed film (wide on desktop, portrait on phones) ----------
 const bgv = $("#bgv");
 const FILMS = {
-  wide: { url: "./film.mp4", bytes: 10097526 },
-  tall: { url: "./film-mobile.mp4", bytes: 7197190 },
+  wide: { url: "./film.mp4", bytes: 6941613 },
+  tall: { url: "./film-mobile.mp4", bytes: 4789772 },
 };
 let seekBusy = false, pendingT = null, shownT = -1, smoothT = 0;
+function isBuffered(t) {
+  const b = bgv.buffered;
+  for (let i = 0; i < b.length; i++) if (t >= b.start(i) - 0.05 && t <= b.end(i) + 0.05) return true;
+  return false;
+}
 function requestSeek(t) {
   if (!bgv.duration) return;
   if (Math.abs(t - shownT) < 0.012) return;
-  if (seekBusy) { pendingT = t; return; }
-  seekBusy = true; shownT = t; bgv.currentTime = t;
+  // A seek waiting on data that hasn't arrived must not block a seek we can show now.
+  const stalled = seekBusy && !isBuffered(shownT) && isBuffered(t);
+  if (seekBusy && !stalled) { pendingT = t; return; }
+  seekBusy = true; pendingT = null; shownT = t; bgv.currentTime = t;
 }
 bgv.addEventListener("seeked", () => {
   seekBusy = false;

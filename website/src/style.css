@@ -63,7 +63,8 @@ body.film-buffered .stage-load, body.video-failed .stage-load, body.static-hero 
 /* Reduced motion: still images only. Phones: still images until the portrait film is ready. */
 body.static-hero .bg-video { display: none; }
 body.static-hero .stage-poster, body.is-mobile .stage-poster { opacity: 0 !important; }
-body.static-hero .stills, body:not(.video-ready) .stills { display: block; }
+body.static-hero .stills, body:not(.video-ready) .stills, body.film-gap .stills { display: block; }
+body.video-ready.film-gap .bg-video { opacity: 0; transition-duration: 0.25s; }
 
 #page { position: relative; z-index: 10; }
 
