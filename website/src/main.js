@@ -255,17 +255,47 @@ function showBuffered() {
   if (end >= bgv.duration - 0.1) body.classList.add("film-buffered");
 }
 bgv.addEventListener("progress", showBuffered);
-function loadFilm() {
+// Chrome's streaming of a paused video can stall part-way, which froze the film.
+// So the film downloads in full (with a progress line) and plays from memory, where
+// every seek is instant. The chapter stills follow the scroll until it's ready.
+let filmAbort = null, filmUrl = null;
+async function loadFilm() {
   if (STATIC) return;
   const kind = MOBILE ? "tall" : "wide";
   if (kind === filmKind) return;
   filmKind = kind;
+  filmAbort?.abort();
+  filmAbort = new AbortController();
   videoOn = false;
   body.classList.remove("video-ready", "video-failed", "film-buffered");
-  bar.style.setProperty("--load", 0.04);
+  bar.style.setProperty("--load", 0.03);
   seekBusy = false; pendingT = null; shownT = -1;
-  bgv.preload = "auto";
-  bgv.src = FILMS[kind].url;
+  const { url, bytes } = FILMS[kind];
+  let blob;
+  try {
+    const res = await fetch(url, { signal: filmAbort.signal });
+    if (!res.ok || !res.body) throw new Error("film");
+    const total = Number(res.headers.get("Content-Length")) || bytes;
+    const reader = res.body.getReader();
+    const chunks = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      got += value.length;
+      bar.style.setProperty("--load", Math.max(0.03, Math.min(1, got / total)).toFixed(3));
+    }
+    blob = new Blob(chunks, { type: "video/mp4" });
+  } catch (e) {
+    if (e.name !== "AbortError" && kind === filmKind) body.classList.add("video-failed");
+    return;
+  }
+  if (kind !== filmKind) return;
+  if (filmUrl) URL.revokeObjectURL(filmUrl);
+  filmUrl = URL.createObjectURL(blob);
+  body.classList.add("film-buffered");
+  bgv.src = filmUrl;
   bgv.load();
   bgv.addEventListener("loadeddata", async () => {
     if (kind !== filmKind) return; // the screen changed size meanwhile
